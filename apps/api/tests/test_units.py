@@ -16,6 +16,24 @@ def test_markdown_headings_and_paragraphs():
     assert blocks[3].text == "Farmers with land. More."
 
 
+def test_markdown_code_blocks_are_text_and_not_headings():
+    text = (
+        "# Setup\n\n"
+        "```bash\n# install\npip install documind\n```\n\n"
+        "After the block.\n\n"
+        "~~~\n## not a heading\n~~~\n\n"
+        "```\nunclosed code\n"
+    )
+    blocks = parse_markdown(text)
+    assert [(b.kind, b.level) for b in blocks] == [("heading", 1)] + [("para", 0)] * 4
+    assert blocks[0].text == "Setup"
+    assert blocks[1].text == "```bash # install pip install documind ```"
+    assert blocks[2].text == "After the block."
+    assert blocks[3].text == "~~~ ## not a heading ~~~"
+    # An unclosed block keeps every line it holds.
+    assert blocks[4].text == "``` unclosed code"
+
+
 def test_chunks_carry_section_path_and_never_cross_sections():
     blocks = [
         Block("PM-KISAN", 1, "heading", 1),

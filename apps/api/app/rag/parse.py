@@ -102,6 +102,7 @@ def unread_pages(path: str | Path) -> list[int]:
 def parse_markdown(text: str) -> list[Block]:
     blocks: list[Block] = []
     para: list[str] = []
+    fence = ""  # the ``` or ~~~ that opened the code block being read, if one is open
 
     def flush() -> None:
         if para:
@@ -109,6 +110,21 @@ def parse_markdown(text: str) -> list[Block]:
             para.clear()
 
     for line in text.splitlines():
+        stripped = line.strip()
+        if fence:
+            # A code block is text: "# install" or "## Usage" in it is no heading, whatever it looks
+            # like. The block ends at a fence of the same character, at least as long, alone on its line.
+            if stripped.startswith(fence) and set(stripped) == {fence[0]}:
+                para.append(stripped)
+                fence = ""
+            else:
+                para.append(stripped)
+            continue
+        opening = re.match(r"^(`{3,}|~{3,})", stripped)
+        if opening:
+            fence = opening.group(1)
+            para.append(stripped)
+            continue
         m = re.match(r"^(#{1,6})\s+(.*)", line)
         if m:
             flush()
